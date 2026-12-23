@@ -1,0 +1,32 @@
+name: Update
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE: bgokden/agentplan
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get the formula from the latest release
+        run: |
+          gh release download --repo "$SOURCE" --pattern agentplan.rb --dir new
+          gh attestation verify new/agentplan.rb --repo "$SOURCE" --signer-workflow "$SOURCE/.github/workflows/release.yml"
+          mkdir -p Formula
+          mv new/agentplan.rb Formula/agentplan.rb
+      - name: Commit it if it changed
+        run: |
+          git add Formula
+          if git diff --cached --quiet; then exit 0; fi
+          version=$(sed -n 's/^  version "\(.*\)"$/\1/p' Formula/agentplan.rb)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "agentplan $version"
+          git push
