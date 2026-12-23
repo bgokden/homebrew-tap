@@ -1,0 +1,35 @@
+name: Test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: Install the way the README says
+        run: |
+          if ! command -v brew; then echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"; export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"; fi
+          brew install bgokden/tap/agentplan
+      - run: brew test bgokden/tap/agentplan
+      - name: Start the dashboard and stop it again
+        run: |
+          agentplan --version
+          agentplan start --background --no-open
+          agentplan status
+          curl -fsS http://localhost:7842/ | grep -o 'assets/[^"]*\.js'
+          agentplan stop
+      - name: Run it as a service
+        if: runner.os == 'macOS'
+        run: |
+          brew services start bgokden/tap/agentplan
+          for i in $(seq 20); do agentplan status && break; sleep 1; done
+          agentplan status
+          brew services stop bgokden/tap/agentplan
