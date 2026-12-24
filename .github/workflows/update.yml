@@ -100,6 +100,7 @@ jobs:
         run: |
           export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
           brew tap bgokden/tap
+          brew trust bgokden/tap
           formula="$(brew --repository bgokden/tap)/Formula/agentplan.rb"
           cp "$RUNNER_TEMP/new/agentplan.rb" "$formula"
           brew bottle --merge --write --no-commit "$RUNNER_TEMP"/bottles/*.json
