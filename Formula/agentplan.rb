@@ -4,6 +4,14 @@ class Agentplan < Formula
   version "0.1.0"
   license any_of: ["MIT", "Apache-2.0"]
 
+  bottle do
+    root_url "https://github.com/bgokden/homebrew-tap/releases/download/agentplan-0.1.0"
+    sha256 cellar: :any_skip_relocation, arm64_sequoia: "b8fc8b66caa053693dad5ba0adeed83d99cb329df33c20dafaea989a736d8595"
+    sha256 cellar: :any_skip_relocation, sequoia:       "ecce43de2ad52603d076bf606b64cf531407ae3693753f3cd9819cff74443dd0"
+    sha256 cellar: :any_skip_relocation, arm64_linux:   "e81b15888c796648a85d89e33df31c0178860ea46392b1833324ad3837c24673"
+    sha256 cellar: :any_skip_relocation, x86_64_linux:  "feb63583d91a9f88e49da2ac142ec0cf9ba0f5385faf2581a6567e749c904cbc"
+  end
+
   on_macos do
     on_arm do
       url "https://github.com/bgokden/agentplan/releases/download/v0.1.0/agentplan-aarch64-apple-darwin.tar.gz"
