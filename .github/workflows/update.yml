@@ -4,29 +4,124 @@ on:
     - cron: "17 5 * * *"
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency: update
+env:
+  SOURCE: bgokden/agentplan
+  HOMEBREW_NO_AUTO_UPDATE: 1
+  HOMEBREW_NO_INSTALL_CLEANUP: 1
 jobs:
-  update:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      GH_TOKEN: ${{ github.token }}
-      SOURCE: bgokden/agentplan
+    outputs:
+      version: ${{ steps.formula.outputs.version }}
+      changed: ${{ steps.formula.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Get the formula from the latest release
+        id: formula
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh release download --repo "$SOURCE" --pattern agentplan.rb --dir new
           gh attestation verify new/agentplan.rb --repo "$SOURCE" --signer-workflow "$SOURCE/.github/workflows/release.yml"
-          mkdir -p Formula
-          mv new/agentplan.rb Formula/agentplan.rb
-      - name: Commit it if it changed
+          version=$(sed -n 's/^  version "\(.*\)"$/\1/p' new/agentplan.rb)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # The published formula is the released one plus a list of bottles.
+          if grep -q '^  bottle do$' Formula/agentplan.rb &&
+             diff -B <(sed '/^  bottle do$/,/^  end$/d' Formula/agentplan.rb) new/agentplan.rb; then
+            echo "Already up to date"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: formula
+          path: new/agentplan.rb
+
+  # Prebuilt packages install without Apple's developer tools. Each one also
+  # works on newer systems than the one it was built on.
+  bottle:
+    needs: check
+    if: needs.check.outputs.changed
+    strategy:
+      matrix:
+        os: [macos-15, macos-15-intel, ubuntu-22.04, ubuntu-22.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: formula
+          path: new
+      - name: Build the bottle
         run: |
-          git add Formula
-          if git diff --cached --quiet; then exit 0; fi
-          version=$(sed -n 's/^  version "\(.*\)"$/\1/p' Formula/agentplan.rb)
+          if ! command -v brew; then
+            if [ ! -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
+              NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+            fi
+            export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
+          fi
+          brew tap bgokden/tap
+          cp new/agentplan.rb "$(brew --repository bgokden/tap)/Formula/agentplan.rb"
+          brew install --build-bottle bgokden/tap/agentplan
+          brew test bgokden/tap/agentplan
+          mkdir bottles && cd bottles
+          brew bottle --json --no-rebuild --root-url "https://github.com/$GITHUB_REPOSITORY/releases/download/agentplan-$VERSION" bgokden/tap/agentplan
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bottle-${{ matrix.os }}
+          path: bottles
+
+  publish:
+    needs: [check, bottle]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: formula
+          path: ${{ runner.temp }}/new
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: bottle-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/bottles
+      - name: Add the bottles to the formula
+        run: |
+          export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
+          brew tap bgokden/tap
+          formula="$(brew --repository bgokden/tap)/Formula/agentplan.rb"
+          cp "$RUNNER_TEMP/new/agentplan.rb" "$formula"
+          brew bottle --merge --write --no-commit "$RUNNER_TEMP"/bottles/*.json
+          cp "$formula" Formula/agentplan.rb
+          cat Formula/agentplan.rb
+          [ "$(grep -c 'sha256 .*cellar\|sha256 .*: *"' Formula/agentplan.rb)" = 4 ]
+      - name: Publish the bottles, then the formula that points to them
+        run: |
+          cd "$RUNNER_TEMP/bottles"
+          jq -r '.[].bottle.tags[] | [.local_filename, .filename] | @tsv' ./*.json | while IFS=$'\t' read -r from to; do
+            [ "$from" = "$to" ] || mv "$from" "$to"
+          done
+          tag="agentplan-$VERSION"
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "agentplan $VERSION" --notes "Prebuilt Homebrew packages. Install with \`brew install bgokden/tap/agentplan\`."
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber ./*.bottle.tar.gz
+          cd "$GITHUB_WORKSPACE"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "agentplan $version"
+          git commit -m "agentplan $VERSION" Formula/agentplan.rb
           git push
+
+  test:
+    needs: publish
+    uses: ./.github/workflows/test.yml

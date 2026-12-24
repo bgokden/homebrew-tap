@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -17,7 +18,8 @@ jobs:
       - name: Install the way the README says
         run: |
           if ! command -v brew; then echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"; export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"; fi
-          brew install bgokden/tap/agentplan
+          brew install bgokden/tap/agentplan 2>&1 | tee install.log
+          grep -q 'Pouring agentplan' install.log # used the prebuilt package
       - run: brew test bgokden/tap/agentplan
       - name: Start the dashboard and stop it again
         run: |
