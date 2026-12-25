@@ -1,36 +1,36 @@
 class Agentplan < Formula
   desc "Persistent, visual planning workspace for any AI agent"
   homepage "https://github.com/bgokden/agentplan"
-  version "0.1.0"
+  version "0.1.1"
   license any_of: ["MIT", "Apache-2.0"]
 
   bottle do
-    root_url "https://github.com/bgokden/homebrew-tap/releases/download/agentplan-0.1.0"
-    sha256 cellar: :any_skip_relocation, arm64_sequoia: "b8fc8b66caa053693dad5ba0adeed83d99cb329df33c20dafaea989a736d8595"
-    sha256 cellar: :any_skip_relocation, sequoia:       "ecce43de2ad52603d076bf606b64cf531407ae3693753f3cd9819cff74443dd0"
-    sha256 cellar: :any_skip_relocation, arm64_linux:   "e81b15888c796648a85d89e33df31c0178860ea46392b1833324ad3837c24673"
-    sha256 cellar: :any_skip_relocation, x86_64_linux:  "feb63583d91a9f88e49da2ac142ec0cf9ba0f5385faf2581a6567e749c904cbc"
+    root_url "https://github.com/bgokden/homebrew-tap/releases/download/agentplan-0.1.1"
+    sha256 cellar: :any_skip_relocation, arm64_sequoia: "96c0abc382cd5de86920044d69f08647a84e4af65304226728d0b45a1c6265d0"
+    sha256 cellar: :any_skip_relocation, sequoia:       "5aff621ed766b064066a8dff575d81fb90dbc5bc7c8631efae1bf182c5ef3dd1"
+    sha256 cellar: :any_skip_relocation, arm64_linux:   "dfd9b3769c21bed7504b92db4f7d2254741fa7993a67694f3d655fc0bc08cbb5"
+    sha256 cellar: :any_skip_relocation, x86_64_linux:  "59c985fdfec9014f817a82397da8d7f861f808d6f2f7d28449ae18612d11e6cb"
   end
 
   on_macos do
     on_arm do
-      url "https://github.com/bgokden/agentplan/releases/download/v0.1.0/agentplan-aarch64-apple-darwin.tar.gz"
-      sha256 "2926f1e3e89370af725160c30d959c9ad9b6fc6d0ebadb4dd6e511120c35f2b0"
+      url "https://github.com/bgokden/agentplan/releases/download/v0.1.1/agentplan-aarch64-apple-darwin.tar.gz"
+      sha256 "8e89c485c2e02620180ea132ea81051543f9e9d5a750d1be33299f3ad3a01ca9"
     end
     on_intel do
-      url "https://github.com/bgokden/agentplan/releases/download/v0.1.0/agentplan-x86_64-apple-darwin.tar.gz"
-      sha256 "d64d9014e82df2d2815412cb89a7a3dde3db8a0433593b8d5b4eca69eed600ea"
+      url "https://github.com/bgokden/agentplan/releases/download/v0.1.1/agentplan-x86_64-apple-darwin.tar.gz"
+      sha256 "eea18b5b012f67a391c877d896ed568a4dbd12d6e1e5751a782d42693441b5f1"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/bgokden/agentplan/releases/download/v0.1.0/agentplan-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "117b4f8e5027c05c986d46c9dbd29f4ca973b126e932267b03f05da050e6f6f3"
+      url "https://github.com/bgokden/agentplan/releases/download/v0.1.1/agentplan-aarch64-unknown-linux-gnu.tar.gz"
+      sha256 "7bcf891095099f72b5cb663670b678ae66b45f2259c25a6967ed7663fd543691"
     end
     on_intel do
-      url "https://github.com/bgokden/agentplan/releases/download/v0.1.0/agentplan-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "d84f95f9a9f398d651e2a2416c6cb5fc0b94f92de1f31d9dbf8b7bc9cd6a83cf"
+      url "https://github.com/bgokden/agentplan/releases/download/v0.1.1/agentplan-x86_64-unknown-linux-gnu.tar.gz"
+      sha256 "deadd96702b20ae2cffb594f5407597a47d25d65684949005632832037754f68"
     end
   end
 
