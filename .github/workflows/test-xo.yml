@@ -1,0 +1,26 @@
+name: Test xo
+on:
+  push:
+    paths: [Formula/xo.rb, .github/workflows/test-xo.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  HOMEBREW_NO_AUTO_UPDATE: 1
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build and install this version of the formula
+        run: |
+          if ! command -v brew; then echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"; export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"; fi
+          brew tap bgokden/tap
+          cp Formula/xo.rb "$(brew --repository bgokden/tap)/Formula/xo.rb"
+          brew install bgokden/tap/xo
+      - run: brew test bgokden/tap/xo
