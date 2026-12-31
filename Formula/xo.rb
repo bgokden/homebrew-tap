@@ -1,8 +1,8 @@
 class Xo < Formula
   desc "Local-first coding agent with built-in tools, powered by Ollama"
   homepage "https://github.com/bgokden/xo"
-  url "https://github.com/bgokden/xo/archive/refs/tags/v0.1.1.tar.gz"
-  sha256 "1dd170be93e83b34f35bb0f683bb1eb126c2f94e72af6a397193053a518ca3ac"
+  url "https://github.com/bgokden/xo/archive/refs/tags/v0.1.2.tar.gz"
+  sha256 "aa8dc38e957ea329325e104ddd38484a202bff49c5707249511812269afd265b"
   license "MIT"
 
   depends_on "rust" => :build
